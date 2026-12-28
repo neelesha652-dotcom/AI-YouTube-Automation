@@ -1,8 +1,9 @@
 
 import asyncio
 import edge_tts
-import os
 import textwrap
+import numpy as np
+
 from PIL import Image, ImageDraw, ImageFont
 from moviepy.editor import (
     ImageClip,
@@ -14,32 +15,36 @@ WIDTH = 1280
 HEIGHT = 720
 
 async def create_voice(script):
-    voice = "en-US-GuyNeural"
     communicate = edge_tts.Communicate(
-        script, voice
+        script,
+        "en-US-GuyNeural"
     )
     await communicate.save("voice.mp3")
 
 def create_video():
-    with open("video_script.txt", "r",
-              encoding="utf-8") as file:
-        script = file.read()
+    with open("video_script.txt", encoding="utf-8") as f:
+        script = f.read()
 
     asyncio.run(create_voice(script))
 
     audio = AudioFileClip("voice.mp3")
+
     sentences = [
-        line.strip() for line in script.splitlines()
+        line.strip()
+        for line in script.splitlines()
         if line.strip()
     ]
 
+    duration = audio.duration / len(sentences)
     clips = []
-    duration = audio.duration / max(len(sentences), 1)
 
     for sentence in sentences:
         img = Image.new(
-            "RGB", (WIDTH, HEIGHT), "#101020"
+            "RGB",
+            (WIDTH, HEIGHT),
+            "#101020"
         )
+
         draw = ImageDraw.Draw(img)
 
         font = ImageFont.truetype(
@@ -48,17 +53,21 @@ def create_video():
         )
 
         lines = textwrap.wrap(sentence, width=38)
-        y = 260
+        y = 250
 
         for line in lines:
             draw.text(
-                (80, y), line,
-                font=font, fill="#FFD700"
+                (80, y),
+                line,
+                font=font,
+                fill="#FFD700"
             )
             y += 65
 
+        frame = np.array(img)
+
         clips.append(
-            ImageClip(img).set_duration(duration)
+            ImageClip(frame).set_duration(duration)
         )
 
     video = concatenate_videoclips(clips)
@@ -71,7 +80,11 @@ def create_video():
         audio_codec="aac"
     )
 
-    print("Video created successfully!")
+    audio.close()
+    video.close()
+
+    print("AIVONEX LABS VIDEO CREATED!")
 
 if __name__ == "__main__":
     create_video()
+
